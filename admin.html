@@ -1,0 +1,773 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>7227 | Admin Management Panel</title>
+    <link rel="icon" href="https://i.ibb.co/Cp141SLd/Picsart-26-11-29-02-34-20-740.png">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Padauk:wght@400;700&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Padauk', 'sans-serif'],
+                        display: ['Playfair Display', 'Padauk', 'serif']
+                    },
+                    colors: {
+                        brand: {
+                            black: '#0a0a0a',
+                            dark: '#141417',
+                            card: '#1c1c21',
+                            gold: '#d4a017',
+                            goldLight: '#f3d98b',
+                            goldDark: '#aa7c11',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #0a0a0a; }
+        ::-webkit-scrollbar-thumb { background: #d4a017; border-radius: 3px; }
+        .text-gradient-gold {
+            background: linear-gradient(135deg, #f8e5a7 0%, #d4a017 50%, #b8860b 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .bg-gradient-gold {
+            background: linear-gradient(135deg, #f0d78c 0%, #d4a017 55%, #b8860b 100%);
+        }
+        .glass-card {
+            background: rgba(24, 24, 29, 0.92);
+            backdrop-filter: blur(16px);
+            border: 1px solid rgba(212, 160, 23, 0.22);
+        }
+        .drop-zone {
+            border: 2px dashed rgba(212, 160, 23, 0.35);
+            transition: all 0.2s;
+        }
+        .drop-zone.dragover {
+            border-color: #d4a017;
+            background: rgba(212, 160, 23, 0.08);
+        }
+    </style>
+</head>
+<body class="font-sans bg-brand-black text-white min-h-screen antialiased selection:bg-brand-gold selection:text-brand-black">
+
+    <!-- LOGIN -->
+    <div id="login-screen" class="min-h-screen flex items-center justify-center p-4 bg-[radial-gradient(circle_at_top,_rgba(212,160,23,0.18),_transparent_55%)]">
+        <div class="glass-card w-full max-w-md rounded-3xl p-7 sm:p-9 shadow-2xl">
+            <div class="text-center mb-7">
+                <div class="w-20 h-20 mx-auto mb-3 rounded-2xl bg-black/60 border border-brand-gold/40 p-2 flex items-center justify-center shadow-lg">
+                    <img src="https://i.ibb.co/Cp141SLd/Picsart-26-11-29-02-34-20-740.png" alt="7227" class="h-full w-auto object-contain">
+                </div>
+                <h1 class="font-display text-2xl font-bold text-gradient-gold tracking-wide">7227 ADMIN PANEL</h1>
+                <p class="text-xs text-gray-400 mt-1">Umbrella &amp; Electrical Product Management</p>
+            </div>
+            <form id="login-form" onsubmit="handleLogin(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs text-gray-300 mb-1.5 font-medium">Username</label>
+                    <div class="relative">
+                        <i class="fa-solid fa-user absolute left-3.5 top-1/2 -translate-y-1/2 text-brand-gold text-sm"></i>
+                        <input type="text" id="login-user" required autocomplete="username" placeholder="Username" class="w-full pl-10 pr-4 py-3 bg-black/60 border border-white/15 rounded-xl text-sm text-white focus:outline-none focus:border-brand-gold transition">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs text-gray-300 mb-1.5 font-medium">Password</label>
+                    <div class="relative">
+                        <i class="fa-solid fa-lock absolute left-3.5 top-1/2 -translate-y-1/2 text-brand-gold text-sm"></i>
+                        <input type="password" id="login-pass" required autocomplete="current-password" placeholder="Password" class="w-full pl-10 pr-10 py-3 bg-black/60 border border-white/15 rounded-xl text-sm text-white focus:outline-none focus:border-brand-gold transition">
+                        <button type="button" onclick="togglePassword()" class="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-white text-xs">
+                            <i id="eye-icon" class="fa-solid fa-eye"></i>
+                        </button>
+                    </div>
+                </div>
+                <div id="login-error" class="hidden text-xs text-red-400 bg-red-500/10 border border-red-500/30 rounded-lg p-2.5 text-center">
+                    <i class="fa-solid fa-circle-exclamation mr-1"></i> Username သို့မဟုတ် Password မှားနေပါသည်
+                </div>
+                <button type="submit" class="w-full bg-gradient-gold text-brand-black font-bold py-3.5 rounded-xl text-sm shadow-lg shadow-brand-gold/20 hover:brightness-105 transition flex items-center justify-center gap-2 mt-2">
+                    <i class="fa-solid fa-right-to-bracket"></i> Admin Panel သို့ ဝင်ရောက်မည်
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- DASHBOARD -->
+    <div id="admin-dashboard" class="hidden min-h-screen flex flex-col">
+        <header class="sticky top-0 z-40 bg-brand-dark/95 backdrop-blur-md border-b border-brand-gold/20">
+            <div class="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <img src="https://i.ibb.co/Cp141SLd/Picsart-26-11-29-02-34-20-740.png" alt="7227" class="h-9 w-auto object-contain">
+                    <div>
+                        <span class="font-display font-bold text-lg text-gradient-gold">7227 Admin</span>
+                        <span class="hidden sm:inline-block ml-2 text-[11px] bg-brand-gold/15 text-brand-goldLight px-2.5 py-0.5 rounded-full border border-brand-gold/30">Koko</span>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2">
+                    <a href="https://seventwotwoseven.vercel.app/" target="_blank" class="px-3 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs text-gray-300 flex items-center gap-1.5 transition">
+                        <i class="fa-solid fa-store text-brand-gold"></i>
+                        <span class="hidden sm:inline">Website</span>
+                    </a>
+                    <button onclick="openApiModal()" class="px-3 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs text-gray-300 flex items-center gap-1.5 transition">
+                        <i class="fa-solid fa-link text-brand-gold"></i>
+                        <span class="hidden sm:inline">API ချိတ်ဆက်</span>
+                    </button>
+                    <a href="https://docs.google.com/spreadsheets/d/1MQ_-VfHdLcE_eMuPShtPloeJwogOivjt90wB8DoMpes/edit" target="_blank" class="px-3 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-xs text-emerald-300 flex items-center gap-1.5 transition">
+                        <i class="fa-solid fa-table"></i>
+                        <span class="hidden sm:inline">Sheet</span>
+                    </a>
+                    <button onclick="handleLogout()" class="px-3 py-2 rounded-xl bg-red-500/15 hover:bg-red-500/25 border border-red-500/30 text-xs text-red-300 flex items-center gap-1.5 transition">
+                        <i class="fa-solid fa-power-off"></i>
+                        <span class="hidden sm:inline">ထွက်မည်</span>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <main class="flex-1 max-w-7xl w-full mx-auto px-4 py-6">
+            <div id="api-warning" class="hidden mb-5 bg-amber-500/10 border border-amber-500/40 rounded-2xl p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+                <div class="text-xs sm:text-sm text-amber-200">
+                    <i class="fa-solid fa-triangle-exclamation text-brand-gold mr-1.5"></i>
+                    <strong>Read-Only:</strong> စာရင်းကြည့်နိုင်ပါသည်။ ပစ္စည်း ထည့်/ပြင်/ဖျက် ရန် <strong>Apps Script Web App URL</strong> ချိတ်ဆက်ပါ။ ပုံတင်ခြင်းက imgbb နဲ့ အလုပ်လုပ်ပြီးသားပါ။
+                </div>
+                <button onclick="openApiModal()" class="shrink-0 bg-brand-gold text-brand-black font-bold text-xs px-4 py-2 rounded-xl">URL ထည့်မည်</button>
+            </div>
+
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5 mb-6">
+                <div class="bg-brand-card border border-white/10 rounded-2xl p-4">
+                    <div class="text-xs text-gray-400 mb-1">စုစုပေါင်း</div>
+                    <div id="stat-total" class="text-2xl font-bold text-white">0</div>
+                </div>
+                <div class="bg-brand-card border border-white/10 rounded-2xl p-4">
+                    <div class="text-xs text-gray-400 mb-1">ထီး</div>
+                    <div id="stat-umbrella" class="text-2xl font-bold text-brand-gold">0</div>
+                </div>
+                <div class="bg-brand-card border border-white/10 rounded-2xl p-4">
+                    <div class="text-xs text-gray-400 mb-1">လျှပ်စစ် / အခြား</div>
+                    <div id="stat-electrical" class="text-2xl font-bold text-sky-400">0</div>
+                </div>
+                <div class="bg-brand-card border border-white/10 rounded-2xl p-4">
+                    <div class="text-xs text-gray-400 mb-1">Website ပြသနေမှု</div>
+                    <div id="stat-active" class="text-2xl font-bold text-emerald-400">0</div>
+                </div>
+            </div>
+
+            <div class="bg-brand-card border border-white/10 rounded-2xl p-4 mb-5 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
+                <div class="flex flex-col sm:flex-row gap-2.5 flex-1">
+                    <div class="relative flex-1 max-w-md">
+                        <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 text-xs"></i>
+                        <input type="text" id="admin-search" oninput="renderTable()" placeholder="ပစ္စည်းအမည် ရှာရန်..." class="w-full pl-9 pr-3 py-2.5 bg-black/50 border border-white/15 rounded-xl text-sm text-white focus:outline-none focus:border-brand-gold">
+                    </div>
+                    <select id="admin-cat-filter" onchange="renderTable()" class="px-3.5 py-2.5 bg-black/50 border border-white/15 rounded-xl text-sm text-gray-200 focus:outline-none focus:border-brand-gold">
+                        <option value="all">အမျိုးအစား: အားလုံး</option>
+                        <option value="umbrella">ထီး</option>
+                        <option value="electrical">လျှပ်စစ်</option>
+                        <option value="consumer">လူသုံးကုန်</option>
+                    </select>
+                </div>
+                <div class="flex items-center gap-2.5">
+                    <button onclick="loadProducts()" class="px-4 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/15 text-sm text-gray-200 flex items-center gap-2 transition">
+                        <i id="refresh-icon" class="fa-solid fa-rotate"></i> Refresh
+                    </button>
+                    <button onclick="openProductForm()" class="bg-gradient-gold text-brand-black font-bold px-5 py-2.5 rounded-xl text-sm shadow-lg shadow-brand-gold/20 hover:brightness-105 transition flex items-center gap-2">
+                        <i class="fa-solid fa-plus"></i> ပစ္စည်းအသစ်
+                    </button>
+                </div>
+            </div>
+
+            <div class="bg-brand-card border border-white/10 rounded-2xl overflow-hidden shadow-xl">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse min-w-[720px]">
+                        <thead>
+                            <tr class="bg-black/60 border-b border-white/10 text-xs text-gray-400 uppercase">
+                                <th class="py-3.5 px-4">ပုံ</th>
+                                <th class="py-3.5 px-4">ပစ္စည်း</th>
+                                <th class="py-3.5 px-4">ဈေး</th>
+                                <th class="py-3.5 px-4 text-center">စဉ်</th>
+                                <th class="py-3.5 px-4 text-center">အခြေအနေ</th>
+                                <th class="py-3.5 px-4 text-right">လုပ်ဆောင်ချက်</th>
+                            </tr>
+                        </thead>
+                        <tbody id="admin-table-body" class="divide-y divide-white/5 text-sm">
+                            <tr>
+                                <td colspan="6" class="py-12 text-center text-gray-400">
+                                    <i class="fa-solid fa-spinner fa-spin text-brand-gold text-xl mb-2"></i>
+                                    <div>ဒေတာ ရယူနေပါသည်...</div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- PRODUCT FORM -->
+    <div id="product-form-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+        <div class="bg-brand-card border border-brand-gold/30 w-full max-w-lg rounded-2xl max-h-[92vh] overflow-y-auto shadow-2xl">
+            <div class="p-4 border-b border-white/10 flex items-center justify-between sticky top-0 bg-brand-card z-10">
+                <h3 id="form-modal-title" class="font-bold text-base text-brand-gold">ပစ္စည်းအသစ် ထည့်သွင်းရန်</h3>
+                <button type="button" onclick="closeProductForm()" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-gray-300">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <form id="product-form" onsubmit="saveProduct(event)" class="p-5 space-y-4">
+                <input type="hidden" id="edit-row-index">
+
+                <!-- Image upload -->
+                <div class="space-y-2">
+                    <label class="block text-xs text-gray-300 font-medium">ပစ္စည်းပုံ</label>
+                    <div class="flex items-start gap-4">
+                        <div class="relative shrink-0">
+                            <img id="form-img-preview" src="https://i.ibb.co/Cp141SLd/Picsart-26-11-29-02-34-20-740.png" class="w-24 h-24 rounded-xl object-cover bg-black border border-white/15">
+                            <button type="button" id="btn-clear-image" onclick="clearImage()" class="hidden absolute -top-2 -right-2 w-6 h-6 rounded-full bg-red-500 text-white text-xs flex items-center justify-center shadow" title="ပုံဖျက်မည်">
+                                <i class="fa-solid fa-xmark"></i>
+                            </button>
+                        </div>
+                        <div class="flex-1 min-w-0 space-y-2">
+                            <div id="drop-zone" class="drop-zone rounded-xl p-3 text-center cursor-pointer" onclick="document.getElementById('file-input').click()">
+                                <i class="fa-solid fa-cloud-arrow-up text-brand-gold text-lg mb-1"></i>
+                                <div class="text-xs text-gray-300">ပုံရွေးရန် နှိပ်ပါ / Drag & Drop</div>
+                                <div class="text-[10px] text-gray-500 mt-0.5">JPG, PNG · အများဆုံး 32MB · imgbb</div>
+                            </div>
+                            <input type="file" id="file-input" accept="image/*" class="hidden" onchange="handleFileSelect(event)">
+                            <div id="upload-progress" class="hidden">
+                                <div class="h-1.5 bg-black/50 rounded-full overflow-hidden">
+                                    <div id="upload-bar" class="h-full bg-brand-gold w-0 transition-all duration-300"></div>
+                                </div>
+                                <div id="upload-status" class="text-[11px] text-gray-400 mt-1">တင်နေသည်...</div>
+                            </div>
+                            <input type="text" id="f-image" oninput="onImageUrlChange()" placeholder="သို့မဟုတ် ပုံ Link တိုက်ရိုက်ထည့်ပါ" class="w-full px-3 py-2 bg-black/60 border border-white/15 rounded-lg text-xs text-white focus:outline-none focus:border-brand-gold">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <div>
+                        <label class="block text-xs text-gray-300 mb-1">ပစ္စည်းအမည် *</label>
+                        <input type="text" id="f-title" required placeholder="ဥပမာ - KOKO ခေါက်ထီး" class="w-full px-3.5 py-2.5 bg-black/60 border border-white/15 rounded-xl text-sm text-white focus:outline-none focus:border-brand-gold">
+                    </div>
+                    <div>
+                        <label class="block text-xs text-gray-300 mb-1">စာတန်းငယ်</label>
+                        <input type="text" id="f-subtitle" placeholder="ဥပမာ - KOKO High Quality" class="w-full px-3.5 py-2.5 bg-black/60 border border-white/15 rounded-xl text-sm text-white focus:outline-none focus:border-brand-gold">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+                    <div>
+                        <label class="block text-xs text-gray-300 mb-1">အမျိုးအစား</label>
+                        <select id="f-category" class="w-full px-3 py-2.5 bg-black/60 border border-white/15 rounded-xl text-sm text-white focus:outline-none focus:border-brand-gold">
+                            <option value="umbrella">ထီး (umbrella)</option>
+                            <option value="electrical">လျှပ်စစ် (electrical)</option>
+                            <option value="consumer">လူသုံးကုန် (consumer)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs text-gray-300 mb-1">ရောင်းဈေး (Ks)</label>
+                        <input type="number" id="f-price" min="0" placeholder="15000" class="w-full px-3.5 py-2.5 bg-black/60 border border-white/15 rounded-xl text-sm text-white focus:outline-none focus:border-brand-gold">
+                    </div>
+                    <div>
+                        <label class="block text-xs text-gray-300 mb-1">မူလဈေး</label>
+                        <input type="number" id="f-price-old" min="0" placeholder="လျှော့မရှိရင် ချန်" class="w-full px-3.5 py-2.5 bg-black/60 border border-white/15 rounded-xl text-sm text-white focus:outline-none focus:border-brand-gold">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs text-gray-300 mb-1">အသေးစိတ်</label>
+                    <textarea id="f-description" rows="3" placeholder="ပစ္စည်းအကြောင်း..." class="w-full px-3.5 py-2.5 bg-black/60 border border-white/15 rounded-xl text-sm text-white focus:outline-none focus:border-brand-gold"></textarea>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3.5 items-center">
+                    <div>
+                        <label class="block text-xs text-gray-300 mb-1">နံပါတ်စဉ်</label>
+                        <input type="number" id="f-sort" value="1" class="w-full px-3.5 py-2 bg-black/60 border border-white/15 rounded-xl text-sm text-white focus:outline-none focus:border-brand-gold">
+                    </div>
+                    <div class="pt-4">
+                        <label class="inline-flex items-center gap-2.5 cursor-pointer">
+                            <input type="checkbox" id="f-active" checked class="w-4 h-4 accent-amber-500 rounded">
+                            <span class="text-sm text-gray-200">Website တွင် ပြသမည်</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="pt-3 border-t border-white/10 flex justify-end gap-2.5">
+                    <button type="button" onclick="closeProductForm()" class="px-4 py-2.5 rounded-xl bg-white/10 text-sm text-gray-300 hover:bg-white/15">မလုပ်တော့</button>
+                    <button type="submit" id="save-btn" class="bg-gradient-gold text-brand-black font-bold px-6 py-2.5 rounded-xl text-sm shadow-lg flex items-center gap-2">
+                        <i class="fa-solid fa-floppy-disk"></i> သိမ်းဆည်းမည်
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- API MODAL -->
+    <div id="api-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+        <div class="bg-brand-card border border-brand-gold/30 w-full max-w-md rounded-2xl p-5 shadow-2xl">
+            <div class="flex items-center justify-between mb-3">
+                <h3 class="font-bold text-base text-brand-gold"><i class="fa-solid fa-link mr-1.5"></i> Apps Script URL</h3>
+                <button type="button" onclick="closeApiModal()" class="text-gray-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <p class="text-xs text-gray-400 leading-relaxed mb-3">
+                Sheet ထဲ တိုက်ရိုက် ထည့်/ပြင်/ဖျက် ရန် Google Apps Script Web App URL ထည့်ပါ။
+                <code class="text-brand-goldLight">https://script.google.com/macros/s/.../exec</code>
+            </p>
+            <input type="url" id="api-url-input" placeholder="https://script.google.com/macros/s/.../exec" class="w-full px-3.5 py-2.5 bg-black/60 border border-white/15 rounded-xl text-xs text-white focus:outline-none focus:border-brand-gold mb-4">
+            <div class="flex justify-end gap-2">
+                <button type="button" onclick="closeApiModal()" class="px-4 py-2 rounded-xl bg-white/10 text-xs text-gray-300">ပိတ်မည်</button>
+                <button type="button" onclick="saveApiUrl()" class="bg-gradient-gold text-brand-black font-bold px-5 py-2 rounded-xl text-xs">ချိတ်ဆက်မည်</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast" class="fixed bottom-5 right-5 z-[100] hidden bg-brand-dark border border-brand-gold text-white text-xs sm:text-sm px-4 py-3 rounded-xl shadow-2xl items-center gap-2">
+        <i class="fa-solid fa-circle-check text-brand-gold"></i>
+        <span id="toast-msg"></span>
+    </div>
+
+    <script>
+        // ==================== CONFIG ====================
+        const ADMIN_USER = 'Koko';
+        const ADMIN_PASS = '7227';
+        const SHEET_ID = '1MQ_-VfHdLcE_eMuPShtPloeJwogOivjt90wB8DoMpes';
+        const SHEET_GID = '0';
+        const IMGBB_API_KEY = 'c66c09a25344e05646c4b080d554e642';
+
+        let APPS_SCRIPT_URL = localStorage.getItem('7227_apps_script_url') || 'https://script.google.com/macros/s/AKfycbzYYPkwCl2qrm1ub9JUAB2pY5jjOpLcwhfO0GLWUnDvaYUu7JngsSCZ48EQQaFY_yjzag/exec';
+        let products = [];
+
+        // ==================== AUTH ====================
+        function checkAuth() {
+            if (sessionStorage.getItem('7227_admin_auth') === 'true') {
+                document.getElementById('login-screen').classList.add('hidden');
+                document.getElementById('admin-dashboard').classList.remove('hidden');
+                updateApiBanner();
+                loadProducts();
+            }
+        }
+
+        function handleLogin(e) {
+            e.preventDefault();
+            const u = document.getElementById('login-user').value.trim();
+            const p = document.getElementById('login-pass').value.trim();
+            const errEl = document.getElementById('login-error');
+            if (u === ADMIN_USER && p === ADMIN_PASS) {
+                sessionStorage.setItem('7227_admin_auth', 'true');
+                errEl.classList.add('hidden');
+                checkAuth();
+                showToast('မင်္ဂလာပါ Koko — Admin Panel မှ ကြိုဆိုပါသည်');
+            } else {
+                errEl.classList.remove('hidden');
+            }
+        }
+
+        function handleLogout() {
+            sessionStorage.removeItem('7227_admin_auth');
+            location.reload();
+        }
+
+        function togglePassword() {
+            const input = document.getElementById('login-pass');
+            const icon = document.getElementById('eye-icon');
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon.classList.replace('fa-eye', 'fa-eye-slash');
+            } else {
+                input.type = 'password';
+                icon.classList.replace('fa-eye-slash', 'fa-eye');
+            }
+        }
+
+        // ==================== IMAGE HELPERS ====================
+        function formatDriveImage(url) {
+            if (!url) return 'https://i.ibb.co/Cp141SLd/Picsart-26-11-29-02-34-20-740.png';
+            const cleanUrl = String(url).trim();
+            const match = cleanUrl.match(/\/d\/([a-zA-Z0-9_-]+)/) || cleanUrl.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+            if (match && match[1]) {
+                return 'https://lh3.googleusercontent.com/d/' + match[1] + '=w1000';
+            }
+            return cleanUrl;
+        }
+
+        function onImageUrlChange() {
+            const url = document.getElementById('f-image').value.trim();
+            document.getElementById('form-img-preview').src = formatDriveImage(url) || 'https://i.ibb.co/Cp141SLd/Picsart-26-11-29-02-34-20-740.png';
+            document.getElementById('btn-clear-image').classList.toggle('hidden', !url);
+        }
+
+        function clearImage() {
+            document.getElementById('f-image').value = '';
+            document.getElementById('file-input').value = '';
+            onImageUrlChange();
+            showToast('ပုံ link ဖျက်ပြီးပါပြီ');
+        }
+
+        function handleFileSelect(e) {
+            const file = e.target.files && e.target.files[0];
+            if (file) uploadToImgbb(file);
+        }
+
+        // Drag & drop
+        (function setupDropZone() {
+            const zone = document.getElementById('drop-zone');
+            if (!zone) return;
+            ['dragenter', 'dragover'].forEach(ev => {
+                zone.addEventListener(ev, e => {
+                    e.preventDefault();
+                    zone.classList.add('dragover');
+                });
+            });
+            ['dragleave', 'drop'].forEach(ev => {
+                zone.addEventListener(ev, e => {
+                    e.preventDefault();
+                    zone.classList.remove('dragover');
+                });
+            });
+            zone.addEventListener('drop', e => {
+                const file = e.dataTransfer.files && e.dataTransfer.files[0];
+                if (file && file.type.startsWith('image/')) uploadToImgbb(file);
+                else showToast('ပုံဖိုင်သာ တင်နိုင်ပါသည်');
+            });
+        })();
+
+        async function uploadToImgbb(file) {
+            if (!file.type.startsWith('image/')) {
+                showToast('ပုံဖိုင်သာ တင်နိုင်ပါသည်');
+                return;
+            }
+            if (file.size > 32 * 1024 * 1024) {
+                showToast('ဖိုင်အရွယ် 32MB ထက် မကျော်ရပါ');
+                return;
+            }
+
+            const progress = document.getElementById('upload-progress');
+            const bar = document.getElementById('upload-bar');
+            const status = document.getElementById('upload-status');
+            progress.classList.remove('hidden');
+            bar.style.width = '15%';
+            status.textContent = 'ပုံတင်နေသည်...';
+
+            try {
+                const base64 = await fileToBase64(file);
+                bar.style.width = '45%';
+                const formData = new FormData();
+                formData.append('image', base64.split(',')[1]);
+                formData.append('name', file.name.replace(/\.[^.]+$/, '') || '7227-product');
+
+                const res = await fetch('https://api.imgbb.com/1/upload?key=' + encodeURIComponent(IMGBB_API_KEY), {
+                    method: 'POST',
+                    body: formData
+                });
+                bar.style.width = '85%';
+                const data = await res.json();
+                if (!data.success) {
+                    throw new Error((data.error && data.error.message) || 'Upload failed');
+                }
+                const imageUrl = data.data.display_url || data.data.url;
+                document.getElementById('f-image').value = imageUrl;
+                onImageUrlChange();
+                bar.style.width = '100%';
+                status.textContent = 'တင်ပြီးပါပြီ';
+                showToast('ပုံတင်အောင်မြင်ပါသည်');
+                setTimeout(() => progress.classList.add('hidden'), 800);
+            } catch (err) {
+                console.error(err);
+                status.textContent = 'မအောင်မြင်ပါ — ပြန်ကြိုးစားပါ';
+                showToast('ပုံတင်မရပါ: ' + (err.message || 'error'));
+                setTimeout(() => progress.classList.add('hidden'), 2000);
+            }
+        }
+
+        function fileToBase64(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(reader.result);
+                reader.onerror = reject;
+                reader.readAsDataURL(file);
+            });
+        }
+
+        // ==================== LOAD PRODUCTS ====================
+        async function loadProducts() {
+            const icon = document.getElementById('refresh-icon');
+            if (icon) icon.classList.add('fa-spin');
+
+            try {
+                if (APPS_SCRIPT_URL) {
+                    const res = await fetch(APPS_SCRIPT_URL + (APPS_SCRIPT_URL.includes('?') ? '&' : '?') + 't=' + Date.now());
+                    const data = await res.json();
+                    if (data.status === 'success' && Array.isArray(data.products)) {
+                        products = data.products;
+                    } else {
+                        throw new Error('Invalid API response');
+                    }
+                } else {
+                    const res = await fetch(
+                        'https://docs.google.com/spreadsheets/d/' + SHEET_ID + '/export?format=csv&gid=' + SHEET_GID + '&t=' + Date.now()
+                    );
+                    if (!res.ok) throw new Error('Sheet fetch failed');
+                    const text = await res.text();
+                    products = parseCSV(text);
+                }
+                updateStats();
+                renderTable();
+            } catch (err) {
+                console.error(err);
+                showToast('ဒေတာရယူရာတွင် အမှားရှိနေပါသည်');
+                document.getElementById('admin-table-body').innerHTML =
+                    '<tr><td colspan="6" class="py-10 text-center text-red-300">ဒေတာ မရယူနိုင်ပါ။ Refresh နှိပ်ပါ သို့မဟုတ် Sheet ကို စစ်ပါ။</td></tr>';
+            } finally {
+                if (icon) icon.classList.remove('fa-spin');
+            }
+        }
+
+        function parseCSV(text) {
+            const lines = text.trim().split(/\r?\n/);
+            if (lines.length < 2) return [];
+            const headers = splitCSVLine(lines[0]).map(h => h.trim().toLowerCase().replace(/\s+/g, '_'));
+            return lines.slice(1).map((line, idx) => {
+                const vals = splitCSVLine(line);
+                const obj = { row_index: idx + 2 };
+                headers.forEach((h, i) => { obj[h] = (vals[i] || '').trim(); });
+                return obj;
+            }).filter(p => p.title);
+        }
+
+        function splitCSVLine(line) {
+            const res = [];
+            let cur = '', inQ = false;
+            for (let i = 0; i < line.length; i++) {
+                const c = line[i];
+                if (c === '"') inQ = !inQ;
+                else if (c === ',' && !inQ) { res.push(cur); cur = ''; }
+                else cur += c;
+            }
+            res.push(cur);
+            return res;
+        }
+
+        function updateStats() {
+            document.getElementById('stat-total').textContent = products.length;
+            document.getElementById('stat-umbrella').textContent = products.filter(p => String(p.category || '').toLowerCase() === 'umbrella').length;
+            document.getElementById('stat-electrical').textContent = products.filter(p => String(p.category || '').toLowerCase() !== 'umbrella').length;
+            document.getElementById('stat-active').textContent = products.filter(p => String(p.is_active).toUpperCase() !== 'FALSE').length;
+        }
+
+        function renderTable() {
+            const tbody = document.getElementById('admin-table-body');
+            const q = (document.getElementById('admin-search').value || '').toLowerCase().trim();
+            const cat = document.getElementById('admin-cat-filter').value;
+
+            const filtered = products.filter(p => {
+                const matchQ = !q || String(p.title || '').toLowerCase().includes(q) || String(p.subtitle || '').toLowerCase().includes(q);
+                const matchC = cat === 'all' || String(p.category || '').toLowerCase() === cat;
+                return matchQ && matchC;
+            });
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" class="py-10 text-center text-gray-400">ပစ္စည်းစာရင်း မတွေ့ပါ</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = filtered.map(p => {
+                const isActive = String(p.is_active).toUpperCase() !== 'FALSE';
+                const priceNum = p.price ? Number(String(p.price).replace(/,/g, '')) : NaN;
+                const oldNum = p.price_old ? Number(String(p.price_old).replace(/,/g, '')) : NaN;
+                const priceText = !isNaN(priceNum) ? priceNum.toLocaleString() + ' Ks' : '<span class="text-gray-500">ဈေးမေးရန်</span>';
+                const oldText = !isNaN(oldNum) ? '<div class="text-xs text-gray-500 line-through">' + oldNum.toLocaleString() + ' Ks</div>' : '';
+                const safeTitle = String(p.title || '').replace(/'/g, '&#39;').replace(/"/g, '&quot;');
+                const productJson = encodeURIComponent(JSON.stringify(p));
+
+                return (
+                    '<tr class="hover:bg-white/[0.03] transition">' +
+                    '<td class="py-3 px-4"><img src="' + formatDriveImage(p.image_url) + '" class="w-12 h-12 rounded-xl object-cover bg-black border border-white/10" loading="lazy" referrerpolicy="no-referrer" onerror="this.src=\'https://i.ibb.co/Cp141SLd/Picsart-26-11-29-02-34-20-740.png\'"></td>' +
+                    '<td class="py-3 px-4"><div class="font-bold text-white">' + escapeHtml(p.title) + '</div><div class="text-xs text-gray-400">' + escapeHtml(p.subtitle || '-') + ' · <span class="text-brand-gold">' + escapeHtml(p.category || 'umbrella') + '</span></div></td>' +
+                    '<td class="py-3 px-4"><div class="font-bold text-brand-goldLight">' + priceText + '</div>' + oldText + '</td>' +
+                    '<td class="py-3 px-4 text-center text-xs text-gray-400">' + (p.sort_order || '-') + '</td>' +
+                    '<td class="py-3 px-4 text-center"><span class="px-2.5 py-1 rounded-full text-[11px] font-bold ' + (isActive ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30' : 'bg-gray-500/20 text-gray-400') + '">' + (isActive ? 'ပြသနေသည်' : 'ပိတ်ထားသည်') + '</span></td>' +
+                    '<td class="py-3 px-4 text-right whitespace-nowrap">' +
+                    '<button type="button" onclick="openProductFormFromData(\'' + productJson + '\')" class="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-brand-gold hover:text-brand-black text-xs font-medium transition mr-1"><i class="fa-solid fa-pen"></i> ပြင်</button>' +
+                    '<button type="button" onclick="deleteProduct(' + Number(p.row_index) + ', \'' + safeTitle + '\')" class="px-2.5 py-1.5 rounded-lg bg-red-500/15 hover:bg-red-500 text-red-300 hover:text-white text-xs transition"><i class="fa-solid fa-trash"></i></button>' +
+                    '</td></tr>'
+                );
+            }).join('');
+        }
+
+        function escapeHtml(str) {
+            return String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        // ==================== FORM ====================
+        function openProductFormFromData(encoded) {
+            try {
+                openProductForm(JSON.parse(decodeURIComponent(encoded)));
+            } catch (e) {
+                showToast('ပစ္စည်း ဖွင့်မရပါ');
+            }
+        }
+
+        function openProductForm(product) {
+            product = product || null;
+            const modal = document.getElementById('product-form-modal');
+            document.getElementById('product-form').reset();
+            document.getElementById('file-input').value = '';
+            document.getElementById('upload-progress').classList.add('hidden');
+
+            if (product) {
+                document.getElementById('form-modal-title').textContent = 'ပစ္စည်း ပြင်ဆင်ရန်';
+                document.getElementById('edit-row-index').value = product.row_index || '';
+                document.getElementById('f-title').value = product.title || '';
+                document.getElementById('f-subtitle').value = product.subtitle || '';
+                document.getElementById('f-category').value = (product.category || 'umbrella').toLowerCase();
+                document.getElementById('f-image').value = product.image_url || '';
+                document.getElementById('f-price').value = product.price || '';
+                document.getElementById('f-price-old').value = product.price_old || '';
+                document.getElementById('f-description').value = product.description || '';
+                document.getElementById('f-sort').value = product.sort_order || 1;
+                document.getElementById('f-active').checked = String(product.is_active).toUpperCase() !== 'FALSE';
+            } else {
+                document.getElementById('form-modal-title').textContent = 'ပစ္စည်းအသစ် ထည့်သွင်းရန်';
+                document.getElementById('edit-row-index').value = '';
+                document.getElementById('f-sort').value = products.length + 1;
+                document.getElementById('f-active').checked = true;
+                document.getElementById('f-image').value = '';
+            }
+            onImageUrlChange();
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeProductForm() {
+            const modal = document.getElementById('product-form-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        async function saveProduct(e) {
+            e.preventDefault();
+            if (!APPS_SCRIPT_URL) {
+                alert('Sheet ထဲ သိမ်းရန် Apps Script URL ကို အရင် ချိတ်ဆက်ပါ။\n(ပုံတင်ခြင်းက API မလိုဘဲ အလုပ်လုပ်ပြီးသားပါ)');
+                openApiModal();
+                return;
+            }
+
+            const btn = document.getElementById('save-btn');
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> သိမ်းနေသည်...';
+
+            const rowIndex = document.getElementById('edit-row-index').value;
+            const payload = {
+                action: rowIndex ? 'update' : 'add',
+                row_index: rowIndex,
+                title: document.getElementById('f-title').value.trim(),
+                subtitle: document.getElementById('f-subtitle').value.trim(),
+                category: document.getElementById('f-category').value,
+                image_url: document.getElementById('f-image').value.trim(),
+                price: document.getElementById('f-price').value.trim(),
+                price_old: document.getElementById('f-price-old').value.trim(),
+                description: document.getElementById('f-description').value.trim(),
+                sort_order: document.getElementById('f-sort').value || 99,
+                is_active: document.getElementById('f-active').checked
+            };
+
+            try {
+                const res = await fetch(APPS_SCRIPT_URL, {
+                    method: 'POST',
+                    body: JSON.stringify(payload)
+                });
+                const result = await res.json();
+                if (result.status === 'success') {
+                    showToast(result.message || 'သိမ်းပြီးပါပြီ');
+                    closeProductForm();
+                    loadProducts();
+                } else {
+                    alert('Error: ' + (result.message || 'unknown'));
+                }
+            } catch (err) {
+                console.error(err);
+                showToast('ချိတ်ဆက်မှု အမှားရှိနေပါသည်');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fa-solid fa-floppy-disk"></i> သိမ်းဆည်းမည်';
+            }
+        }
+
+        async function deleteProduct(rowIndex, title) {
+            if (!APPS_SCRIPT_URL) {
+                openApiModal();
+                return;
+            }
+            if (!confirm('"' + title + '" ကို Sheet မှ ဖျက်မှာ သေချာပါသလား?')) return;
+
+            try {
+                const res = await fetch(APPS_SCRIPT_URL, {
+                    method: 'POST',
+                    body: JSON.stringify({ action: 'delete', row_index: rowIndex })
+                });
+                const result = await res.json();
+                if (result.status === 'success') {
+                    showToast('ဖျက်ပြီးပါပြီ');
+                    loadProducts();
+                } else {
+                    showToast(result.message || 'ဖျက်မရပါ');
+                }
+            } catch (err) {
+                showToast('ဖျက်ရာတွင် အမှားရှိနေပါသည်');
+            }
+        }
+
+        // ==================== API SETTINGS ====================
+        function updateApiBanner() {
+            const warn = document.getElementById('api-warning');
+            if (!APPS_SCRIPT_URL) warn.classList.remove('hidden');
+            else warn.classList.add('hidden');
+        }
+
+        function openApiModal() {
+            document.getElementById('api-url-input').value = APPS_SCRIPT_URL;
+            const modal = document.getElementById('api-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeApiModal() {
+            const modal = document.getElementById('api-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function saveApiUrl() {
+            const url = document.getElementById('api-url-input').value.trim();
+            localStorage.setItem('7227_apps_script_url', url);
+            APPS_SCRIPT_URL = url;
+            updateApiBanner();
+            closeApiModal();
+            loadProducts();
+            showToast(url ? 'API ချိတ်ဆက်ပြီးပါပြီ' : 'API URL ဖယ်ရှားပြီးပါပြီ');
+        }
+
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            document.getElementById('toast-msg').textContent = msg;
+            t.classList.remove('hidden');
+            t.classList.add('flex');
+            clearTimeout(window._toastTimer);
+            window._toastTimer = setTimeout(() => {
+                t.classList.add('hidden');
+                t.classList.remove('flex');
+            }, 3000);
+        }
+
+        document.addEventListener('DOMContentLoaded', checkAuth);
+    </script>
+</body>
+</html>
