@@ -220,32 +220,33 @@
             <form id="product-form" onsubmit="saveProduct(event)" class="p-5 space-y-4">
                 <input type="hidden" id="edit-row-index">
 
-                <!-- Image upload -->
+                <!-- Multi Image upload -->
                 <div class="space-y-2">
-                    <label class="block text-xs text-gray-300 font-medium">ပစ္စည်းပုံ</label>
-                    <div class="flex items-start gap-4">
-                        <div class="relative shrink-0">
-                            <img id="form-img-preview" src="https://i.ibb.co/Cp141SLd/Picsart-26-11-29-02-34-20-740.png" class="w-24 h-24 rounded-xl object-cover bg-black border border-white/15">
-                            <button type="button" id="btn-clear-image" onclick="clearImage()" class="hidden absolute -top-2 -right-2 w-6 h-6 rounded-full bg-red-500 text-white text-xs flex items-center justify-center shadow" title="ပုံဖျက်မည်">
-                                <i class="fa-solid fa-xmark"></i>
-                            </button>
-                        </div>
-                        <div class="flex-1 min-w-0 space-y-2">
-                            <div id="drop-zone" class="drop-zone rounded-xl p-3 text-center cursor-pointer" onclick="document.getElementById('file-input').click()">
-                                <i class="fa-solid fa-cloud-arrow-up text-brand-gold text-lg mb-1"></i>
-                                <div class="text-xs text-gray-300">ပုံရွေးရန် နှိပ်ပါ / Drag & Drop</div>
-                                <div class="text-[10px] text-gray-500 mt-0.5">JPG, PNG · အများဆုံး 32MB · imgbb</div>
-                            </div>
-                            <input type="file" id="file-input" accept="image/*" class="hidden" onchange="handleFileSelect(event)">
-                            <div id="upload-progress" class="hidden">
-                                <div class="h-1.5 bg-black/50 rounded-full overflow-hidden">
-                                    <div id="upload-bar" class="h-full bg-brand-gold w-0 transition-all duration-300"></div>
-                                </div>
-                                <div id="upload-status" class="text-[11px] text-gray-400 mt-1">တင်နေသည်...</div>
-                            </div>
-                            <input type="text" id="f-image" oninput="onImageUrlChange()" placeholder="သို့မဟုတ် ပုံ Link တိုက်ရိုက်ထည့်ပါ" class="w-full px-3 py-2 bg-black/60 border border-white/15 rounded-lg text-xs text-white focus:outline-none focus:border-brand-gold">
-                        </div>
+                    <label class="block text-xs text-gray-300 font-medium">ပစ္စည်းပုံများ <span class="text-gray-500 font-normal">(အများအပြား တင်နိုင်သည်)</span></label>
+                    <div id="image-thumbs" class="flex flex-wrap gap-2 mb-2"></div>
+                    <div id="drop-zone" class="drop-zone rounded-xl p-4 text-center cursor-pointer" onclick="document.getElementById('file-input').click()">
+                        <i class="fa-solid fa-cloud-arrow-up text-brand-gold text-xl mb-1"></i>
+                        <div class="text-xs text-gray-300">ပုံရွေးရန် နှိပ်ပါ / Drag & Drop</div>
+                        <div class="text-[10px] text-gray-500 mt-0.5">တစ်ကြိမ်တည်း ပုံအများ ရွေးနိုင် · JPG/PNG · imgbb</div>
                     </div>
+                    <input type="file" id="file-input" accept="image/*" multiple class="hidden" onchange="handleFileSelect(event)">
+                    <div id="upload-progress" class="hidden">
+                        <div class="h-1.5 bg-black/50 rounded-full overflow-hidden">
+                            <div id="upload-bar" class="h-full bg-brand-gold w-0 transition-all duration-300"></div>
+                        </div>
+                        <div id="upload-status" class="text-[11px] text-gray-400 mt-1">တင်နေသည်...</div>
+                    </div>
+                    <input type="hidden" id="f-image" value="">
+                    <p class="text-[10px] text-gray-500">ပထမပုံ = အဓိကပုံ (စာရင်းတွင် ပြမည်) · ကျန်ပုံများ = အသေးစိတ် gallery</p>
+                </div>
+
+                <div>
+                    <label class="block text-xs text-gray-300 mb-1">Brand (optional)</label>
+                    <input type="text" id="f-brand" placeholder="ဥပမာ - KOKO, LUMOS" class="w-full px-3.5 py-2.5 bg-black/60 border border-white/15 rounded-xl text-sm text-white focus:outline-none focus:border-brand-gold">
+                </div>
+                <div>
+                    <label class="block text-xs text-gray-300 mb-1">အသေးစိတ် အချက်အလက် / Specs (optional)</label>
+                    <textarea id="f-specs" rows="2" placeholder="ဥပမာ - အလေးချိန်: 5.2 KG | အမြင့်: 358 CM | ပါဝါ: 1000W" class="w-full px-3.5 py-2.5 bg-black/60 border border-white/15 rounded-xl text-sm text-white focus:outline-none focus:border-brand-gold"></textarea>
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
@@ -394,93 +395,94 @@
             return cleanUrl;
         }
 
-        function onImageUrlChange() {
-            const url = document.getElementById('f-image').value.trim();
-            document.getElementById('form-img-preview').src = formatDriveImage(url) || 'https://i.ibb.co/Cp141SLd/Picsart-26-11-29-02-34-20-740.png';
-            document.getElementById('btn-clear-image').classList.toggle('hidden', !url);
+        let formImages = []; // multi-image list
+
+        function parseImageList(raw) {
+            if (!raw) return [];
+            return String(raw).split(/[|\n,]+/).map(s => s.trim()).filter(Boolean);
         }
 
-        function clearImage() {
-            document.getElementById('f-image').value = '';
-            document.getElementById('file-input').value = '';
-            onImageUrlChange();
-            showToast('ပုံ link ဖျက်ပြီးပါပြီ');
+        function syncImageField() {
+            document.getElementById('f-image').value = formImages.join(' | ');
+            renderImageThumbs();
+        }
+
+        function renderImageThumbs() {
+            const box = document.getElementById('image-thumbs');
+            if (!box) return;
+            if (!formImages.length) {
+                box.innerHTML = '<span class="text-[11px] text-gray-500">ပုံ မရှိသေးပါ</span>';
+                return;
+            }
+            box.innerHTML = formImages.map((url, i) =>
+                '<div class="relative w-16 h-16 rounded-lg overflow-hidden border ' + (i === 0 ? 'border-brand-gold' : 'border-white/15') + ' group">' +
+                '<img src="' + formatDriveImage(url) + '" class="w-full h-full object-cover" referrerpolicy="no-referrer">' +
+                (i === 0 ? '<span class="absolute bottom-0 left-0 right-0 bg-brand-gold text-brand-black text-[9px] text-center font-bold">Main</span>' : '') +
+                '<button type="button" onclick="removeFormImage(' + i + ')" class="absolute top-0.5 right-0.5 w-5 h-5 rounded-full bg-red-500 text-white text-[10px] opacity-90 hover:opacity-100"><i class="fa-solid fa-xmark"></i></button>' +
+                '</div>'
+            ).join('');
+        }
+
+        function removeFormImage(i) {
+            formImages.splice(i, 1);
+            syncImageField();
+            showToast('ပုံ ဖယ်ရှားပြီး');
         }
 
         function handleFileSelect(e) {
-            const file = e.target.files && e.target.files[0];
-            if (file) uploadToImgbb(file);
+            const files = e.target.files ? Array.from(e.target.files) : [];
+            if (files.length) uploadMultiple(files);
+            e.target.value = '';
         }
 
-        // Drag & drop
         (function setupDropZone() {
             const zone = document.getElementById('drop-zone');
             if (!zone) return;
-            ['dragenter', 'dragover'].forEach(ev => {
-                zone.addEventListener(ev, e => {
-                    e.preventDefault();
-                    zone.classList.add('dragover');
-                });
-            });
-            ['dragleave', 'drop'].forEach(ev => {
-                zone.addEventListener(ev, e => {
-                    e.preventDefault();
-                    zone.classList.remove('dragover');
-                });
-            });
+            ['dragenter', 'dragover'].forEach(ev => zone.addEventListener(ev, e => { e.preventDefault(); zone.classList.add('dragover'); }));
+            ['dragleave', 'drop'].forEach(ev => zone.addEventListener(ev, e => { e.preventDefault(); zone.classList.remove('dragover'); }));
             zone.addEventListener('drop', e => {
-                const file = e.dataTransfer.files && e.dataTransfer.files[0];
-                if (file && file.type.startsWith('image/')) uploadToImgbb(file);
+                const files = e.dataTransfer.files ? Array.from(e.dataTransfer.files).filter(f => f.type.startsWith('image/')) : [];
+                if (files.length) uploadMultiple(files);
                 else showToast('ပုံဖိုင်သာ တင်နိုင်ပါသည်');
             });
         })();
 
-        async function uploadToImgbb(file) {
-            if (!file.type.startsWith('image/')) {
-                showToast('ပုံဖိုင်သာ တင်နိုင်ပါသည်');
-                return;
-            }
-            if (file.size > 32 * 1024 * 1024) {
-                showToast('ဖိုင်အရွယ် 32MB ထက် မကျော်ရပါ');
-                return;
-            }
-
+        async function uploadMultiple(files) {
             const progress = document.getElementById('upload-progress');
             const bar = document.getElementById('upload-bar');
             const status = document.getElementById('upload-status');
             progress.classList.remove('hidden');
-            bar.style.width = '15%';
-            status.textContent = 'ပုံတင်နေသည်...';
-
-            try {
-                const base64 = await fileToBase64(file);
-                bar.style.width = '45%';
-                const formData = new FormData();
-                formData.append('image', base64.split(',')[1]);
-                formData.append('name', file.name.replace(/\.[^.]+$/, '') || '7227-product');
-
-                const res = await fetch('https://api.imgbb.com/1/upload?key=' + encodeURIComponent(IMGBB_API_KEY), {
-                    method: 'POST',
-                    body: formData
-                });
-                bar.style.width = '85%';
-                const data = await res.json();
-                if (!data.success) {
-                    throw new Error((data.error && data.error.message) || 'Upload failed');
+            let done = 0;
+            for (const file of files) {
+                if (!file.type.startsWith('image/')) continue;
+                if (file.size > 32 * 1024 * 1024) { showToast(file.name + ' ကြီးလွန်း'); continue; }
+                status.textContent = 'တင်နေသည်... (' + (done + 1) + '/' + files.length + ')';
+                bar.style.width = Math.round((done / files.length) * 100) + '%';
+                try {
+                    const url = await uploadOneToImgbb(file);
+                    formImages.push(url);
+                    syncImageField();
+                    done++;
+                } catch (err) {
+                    console.error(err);
+                    showToast('တင်မရ: ' + file.name);
                 }
-                const imageUrl = data.data.display_url || data.data.url;
-                document.getElementById('f-image').value = imageUrl;
-                onImageUrlChange();
-                bar.style.width = '100%';
-                status.textContent = 'တင်ပြီးပါပြီ';
-                showToast('ပုံတင်အောင်မြင်ပါသည်');
-                setTimeout(() => progress.classList.add('hidden'), 800);
-            } catch (err) {
-                console.error(err);
-                status.textContent = 'မအောင်မြင်ပါ — ပြန်ကြိုးစားပါ';
-                showToast('ပုံတင်မရပါ: ' + (err.message || 'error'));
-                setTimeout(() => progress.classList.add('hidden'), 2000);
             }
+            bar.style.width = '100%';
+            status.textContent = done + ' ပုံ တင်ပြီး';
+            showToast(done + ' ပုံ တင်အောင်မြင်');
+            setTimeout(() => progress.classList.add('hidden'), 900);
+        }
+
+        async function uploadOneToImgbb(file) {
+            const base64 = await fileToBase64(file);
+            const formData = new FormData();
+            formData.append('image', base64.split(',')[1]);
+            formData.append('name', file.name.replace(/\.[^.]+$/, '') || '7227-product');
+            const res = await fetch('https://api.imgbb.com/1/upload?key=' + encodeURIComponent(IMGBB_API_KEY), { method: 'POST', body: formData });
+            const data = await res.json();
+            if (!data.success) throw new Error((data.error && data.error.message) || 'Upload failed');
+            return data.data.display_url || data.data.url;
         }
 
         function fileToBase64(file) {
@@ -628,7 +630,10 @@
                 document.getElementById('f-title').value = product.title || '';
                 document.getElementById('f-subtitle').value = product.subtitle || '';
                 document.getElementById('f-category').value = (product.category || 'umbrella').toLowerCase();
-                document.getElementById('f-image').value = product.image_url || '';
+                formImages = parseImageList(product.image_url || product.images || '');
+                document.getElementById('f-brand').value = product.brand || '';
+                document.getElementById('f-specs').value = product.specs || '';
+                syncImageField();
                 document.getElementById('f-price').value = product.price || '';
                 document.getElementById('f-price-old').value = product.price_old || '';
                 document.getElementById('f-description').value = product.description || '';
@@ -639,9 +644,11 @@
                 document.getElementById('edit-row-index').value = '';
                 document.getElementById('f-sort').value = products.length + 1;
                 document.getElementById('f-active').checked = true;
-                document.getElementById('f-image').value = '';
+                formImages = [];
+                document.getElementById('f-brand').value = '';
+                document.getElementById('f-specs').value = '';
+                syncImageField();
             }
-            onImageUrlChange();
             modal.classList.remove('hidden');
             modal.classList.add('flex');
         }
@@ -671,7 +678,9 @@
                 title: document.getElementById('f-title').value.trim(),
                 subtitle: document.getElementById('f-subtitle').value.trim(),
                 category: document.getElementById('f-category').value,
-                image_url: document.getElementById('f-image').value.trim(),
+                image_url: formImages.join(' | '),
+                brand: (document.getElementById('f-brand') && document.getElementById('f-brand').value.trim()) || '',
+                specs: (document.getElementById('f-specs') && document.getElementById('f-specs').value.trim()) || '',
                 price: document.getElementById('f-price').value.trim(),
                 price_old: document.getElementById('f-price-old').value.trim(),
                 description: document.getElementById('f-description').value.trim(),
