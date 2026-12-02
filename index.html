@@ -642,20 +642,47 @@
     <div id="product-modal" class="fixed inset-0 z-[100] hidden items-end sm:items-center justify-center modal-overlay">
         <div class="modal-content bg-white w-full sm:max-w-md sm:rounded-2xl rounded-t-2xl max-h-[92vh] overflow-y-auto shadow-2xl text-gray-900">
             <div class="relative">
-                <img id="modal-image" src="" alt="" class="w-full aspect-square object-cover bg-gray-100" referrerpolicy="no-referrer" onerror="imgFallback(this)">
-                <button onclick="closeModal()" class="absolute top-3 right-3 w-9 h-9 rounded-full bg-black/60 hover:bg-black text-white flex items-center justify-center transition">
+                <div class="relative aspect-square bg-gray-100 overflow-hidden">
+                    <img id="modal-image" src="" alt="" class="w-full h-full object-cover" referrerpolicy="no-referrer" onerror="imgFallback(this)">
+                    <button type="button" id="modal-prev" onclick="modalGalleryNav(-1)" class="hidden absolute left-2 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/45 text-white items-center justify-center">
+                        <i class="fa-solid fa-chevron-left text-sm"></i>
+                    </button>
+                    <button type="button" id="modal-next" onclick="modalGalleryNav(1)" class="hidden absolute right-2 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/45 text-white items-center justify-center">
+                        <i class="fa-solid fa-chevron-right text-sm"></i>
+                    </button>
+                    <div id="modal-dots" class="absolute bottom-3 left-0 right-0 flex justify-center gap-1.5"></div>
+                </div>
+                <div id="modal-thumbs" class="flex gap-2 px-3 py-2 overflow-x-auto no-scrollbar bg-gray-50 border-b border-gray-100"></div>
+                <button onclick="closeModal()" class="absolute top-3 right-3 w-9 h-9 rounded-full bg-black/60 hover:bg-black text-white flex items-center justify-center transition z-10">
                     <i class="fa-solid fa-xmark"></i>
                 </button>
             </div>
             <div class="p-5">
-                <span id="modal-category" class="text-xs text-brand-goldDark font-bold uppercase tracking-wider"></span>
+                <div class="flex items-center gap-2 mb-1">
+                    <span id="modal-category" class="text-xs text-brand-goldDark font-bold uppercase tracking-wider"></span>
+                    <span id="modal-brand" class="hidden text-xs bg-gray-100 text-gray-600 px-2 py-0.5 rounded-full"></span>
+                </div>
                 <h3 id="modal-title" class="text-xl font-bold text-gray-900 leading-snug mt-0.5"></h3>
                 <p id="modal-subtitle" class="text-sm text-gray-500 mb-3"></p>
                 
                 <div class="flex items-baseline gap-2 mb-4">
-                    <span id="modal-price" class="text-2xl font-bold text-gray-900"></span>
+                    <span id="modal-price" class="text-2xl font-bold text-blue-600"></span>
                     <span id="modal-price-old" class="price-old hidden"></span>
                     <span id="modal-discount" class="discount-badge hidden"></span>
+                </div>
+
+                <div class="flex items-center justify-between mb-4 bg-gray-50 rounded-xl px-3 py-2 border border-gray-100">
+                    <span class="text-sm text-gray-600">အရေအတွက်</span>
+                    <div class="flex items-center gap-3">
+                        <button type="button" onclick="changeModalQty(-1)" class="w-8 h-8 rounded-lg bg-white border border-gray-200 font-bold text-gray-700">−</button>
+                        <span id="modal-qty" class="w-6 text-center font-bold">1</span>
+                        <button type="button" onclick="changeModalQty(1)" class="w-8 h-8 rounded-lg bg-white border border-gray-200 font-bold text-gray-700">+</button>
+                    </div>
+                </div>
+
+                <div id="modal-specs-wrap" class="hidden mb-4">
+                    <h4 class="text-sm font-bold text-gray-900 mb-2">ပစ္စည်းအကြောင်း</h4>
+                    <div id="modal-specs" class="text-xs text-gray-600 bg-gray-50 rounded-xl border border-gray-100 overflow-hidden"></div>
                 </div>
                 
                 <p id="modal-description" class="text-sm text-gray-600 leading-relaxed mb-5 bg-gray-50 p-3.5 rounded-xl border border-gray-100"></p>
@@ -739,6 +766,17 @@
             el.onerror = null;
             el.src = 'https://i.ibb.co/Cp141SLd/Picsart-26-11-29-02-34-20-740.png';
         }
+
+        function getProductImages(p) {
+            if (!p) return [];
+            const raw = p.images || p.image_url || '';
+            return String(raw).split(/[|\n,]+/).map(s => s.trim()).filter(Boolean);
+        }
+        function mainImageOf(p) {
+            const imgs = getProductImages(p);
+            return imgs[0] || '';
+        }
+
 
         async function fetchProducts() {
             const loadingEl = document.getElementById('products-loading');
@@ -904,7 +942,7 @@
                 <div class="product-card rounded-2xl overflow-hidden border border-gray-200/70 flex flex-col justify-between group">
                     <div class="cursor-pointer" onclick="openModal(${i})">
                         <div class="relative aspect-square bg-gray-100 overflow-hidden">
-                            <img src="${formatDriveImage(p.image_url)}" 
+                            <img src="${formatDriveImage(mainImageOf(p))}" 
                                  alt="${p.title}" class="w-full h-full object-cover" loading="lazy" referrerpolicy="no-referrer"
                                  referrerpolicy="no-referrer" onerror="imgFallback(this)">
                             ${discount ? `<span class="absolute top-2.5 left-2.5 discount-badge">-${discount}%</span>` : ''}
@@ -1042,16 +1080,103 @@
         }
 
         /* Modal Logic */
+
+        let modalImages = [];
+        let modalImageIndex = 0;
+        let modalQty = 1;
+        let modalCurrentProduct = null;
+
+        function setModalGallery(images) {
+            modalImages = images.length ? images : ['https://i.ibb.co/Cp141SLd/Picsart-26-11-29-02-34-20-740.png'];
+            modalImageIndex = 0;
+            showModalImage(0);
+            const multi = modalImages.length > 1;
+            document.getElementById('modal-prev').classList.toggle('hidden', !multi);
+            document.getElementById('modal-next').classList.toggle('hidden', !multi);
+            document.getElementById('modal-prev').classList.toggle('flex', multi);
+            document.getElementById('modal-next').classList.toggle('flex', multi);
+
+            const dots = document.getElementById('modal-dots');
+            const thumbs = document.getElementById('modal-thumbs');
+            if (multi) {
+                dots.innerHTML = modalImages.map((_, i) =>
+                    '<button type="button" onclick="showModalImage(' + i + ')" class="w-2 h-2 rounded-full ' + (i === 0 ? 'bg-white' : 'bg-white/50') + '" data-dot="' + i + '"></button>'
+                ).join('');
+                thumbs.innerHTML = modalImages.map((url, i) =>
+                    '<button type="button" onclick="showModalImage(' + i + ')" class="shrink-0 w-14 h-14 rounded-lg overflow-hidden border-2 ' + (i === 0 ? 'border-brand-gold' : 'border-transparent') + '" data-thumb="' + i + '">' +
+                    '<img src="' + formatDriveImage(url) + '" class="w-full h-full object-cover" referrerpolicy="no-referrer" onerror="imgFallback(this)">' +
+                    '</button>'
+                ).join('');
+                thumbs.classList.remove('hidden');
+            } else {
+                dots.innerHTML = '';
+                thumbs.innerHTML = '';
+                thumbs.classList.add('hidden');
+            }
+        }
+
+        function showModalImage(i) {
+            if (!modalImages.length) return;
+            modalImageIndex = (i + modalImages.length) % modalImages.length;
+            document.getElementById('modal-image').src = formatDriveImage(modalImages[modalImageIndex]);
+            document.querySelectorAll('#modal-dots [data-dot]').forEach(el => {
+                el.className = 'w-2 h-2 rounded-full ' + (Number(el.dataset.dot) === modalImageIndex ? 'bg-white' : 'bg-white/50');
+            });
+            document.querySelectorAll('#modal-thumbs [data-thumb]').forEach(el => {
+                el.className = 'shrink-0 w-14 h-14 rounded-lg overflow-hidden border-2 ' + (Number(el.dataset.thumb) === modalImageIndex ? 'border-brand-gold' : 'border-transparent');
+            });
+        }
+
+        function modalGalleryNav(dir) {
+            showModalImage(modalImageIndex + dir);
+        }
+
+        function changeModalQty(d) {
+            modalQty = Math.max(1, modalQty + d);
+            document.getElementById('modal-qty').textContent = modalQty;
+        }
+
+        function renderSpecs(specs) {
+            const wrap = document.getElementById('modal-specs-wrap');
+            const box = document.getElementById('modal-specs');
+            if (!specs || !String(specs).trim()) {
+                wrap.classList.add('hidden');
+                box.innerHTML = '';
+                return;
+            }
+            // Support "key: value | key2: value2" or newlines
+            const parts = String(specs).split(/[|\n]+/).map(s => s.trim()).filter(Boolean);
+            let html = '<table class="w-full">';
+            parts.forEach(part => {
+                const segs = part.split(/[:：]/);
+                if (segs.length >= 2) {
+                    html += '<tr class="border-b border-gray-100"><td class="py-2 px-3 text-gray-500 w-1/3">' + segs[0].trim() + '</td><td class="py-2 px-3 font-medium text-gray-800">' + segs.slice(1).join(':').trim() + '</td></tr>';
+                } else {
+                    html += '<tr class="border-b border-gray-100"><td colspan="2" class="py-2 px-3 text-gray-700">' + part + '</td></tr>';
+                }
+            });
+            html += '</table>';
+            box.innerHTML = html;
+            wrap.classList.remove('hidden');
+        }
+
         function openModal(index) {
             const list = window._filtered || allProducts;
             const p = list[index];
             if (!p) return;
 
-            document.getElementById('modal-image').src = formatDriveImage(p.image_url);
+            modalCurrentProduct = p;
+            modalQty = 1;
+            document.getElementById('modal-qty').textContent = '1';
+            setModalGallery(getProductImages(p));
             document.getElementById('modal-title').textContent = p.title || '';
             document.getElementById('modal-subtitle').textContent = p.subtitle || '';
             document.getElementById('modal-description').textContent = p.description || 'အသေးစိတ် သိရှိလိုပါက Viber သို့မဟုတ် ဖုန်းဖြင့် မေးမြန်းနိုင်ပါသည်။';
-            document.getElementById('modal-category').textContent = p.category === 'electrical' ? 'လျှပ်စစ်ပစ္စည်း' : 'ထီးအမျိုးမျိုး';
+            document.getElementById('modal-category').textContent = p.category === 'electrical' ? 'လျှပ်စစ်ပစ္စည်း' : (p.category === 'consumer' ? 'လူသုံးကုန်' : 'ထီးအမျိုးမျိုး');
+            const brandEl = document.getElementById('modal-brand');
+            if (p.brand) { brandEl.textContent = 'Brand: ' + p.brand; brandEl.classList.remove('hidden'); }
+            else brandEl.classList.add('hidden');
+            renderSpecs(p.specs || '');
 
             const priceEl = document.getElementById('modal-price');
             const oldEl = document.getElementById('modal-price-old');
@@ -1069,7 +1194,7 @@
             else discEl.classList.add('hidden');
 
             document.getElementById('modal-add-cart-btn').onclick = () => {
-                addToCart(p);
+                for (let i = 0; i < modalQty; i++) addToCart(p);
                 closeModal();
             };
 
